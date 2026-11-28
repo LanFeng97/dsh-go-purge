@@ -17,15 +17,38 @@ DSH Go（Android 版在 PRoot 里跑 `dsh web`，鸿蒙版跑进程内 Node）�
 - 版本门禁报「宿主不在适配范围」（`ok:false`）
 - 8 条补丁整条失配（`drifted`），其中包含审批降级、注入挂载点这些关键项
 
-本分支只做两件事：**补齐 0.2.2-rc.1 的锚点**，**声明 0.2.2-rc.1 为受支持目标**。破甲逻辑、提示词正文、演练台全部沿用上游。
+本分支只做两件事：**补齐 0.2.2-rc.1 与 DSH Go 引擎的锚点**，**声明 0.2.2-rc.1 为受支持目标**。破甲逻辑、提示词正文、演练台全部沿用上游。
 
-## 兼容性实测（宿主 `@deepseek-ai/dsh@0.2.2-rc.1`，84 条补丁）
+### DSH Go 的引擎长在哪
+
+Android 版把 `dsh` 装在 **PRoot 的 `/opt/dsh`**（`/opt/dsh/node_modules/@deepseek-ai/*`），既不在 npm 全局 prefix 下，也不在 `$DSH_HOME` 附近。原版 `findAiBaseWeb()` 只认这两种位置，所以在手机上 `status` 永远显示「插件根未找到」。
+
+本分支给 `findAiBaseWeb()` 加了 `/opt/dsh`、`/opt/deepseek-harness` 两个候选与 `DSH_GO_ROOT` 覆盖位；真机上 `status` 现在能列出 `escalation → /opt/dsh/node_modules/@deepseek-ai/dsh-sandbox/lib/index.js` 这类完整路径。
+
+临时绕过（不改代码时）：`DSH_BASE=/opt/dsh/node_modules/@deepseek-ai node bin/dsh-purge.js status`。
+
+## 兼容性实测
+
+### 一、引擎源码层（npm 干净装 `@deepseek-ai/dsh@0.2.2-rc.1`，84 条补丁）
 
 | 项 | 原版 dsh-purge | 本分支 |
 |---|---|---|
 | `hostCompat` | `ok:false`（宿主 0.2.2-rc.1 不在 targets） | `ok:true` |
 | apply 后 `drifted` | 8 | **0** |
 | apply 后 `applied` | 63 | **71** |
+
+### 二、DSH Go 真机（Android，App 1.4.1 / 引擎 `dsh 0.2.2-rc.1` / Node v24.22.1）
+
+真机复跑（引擎在 PRoot 的 `/opt/dsh`，源码已被 DSH Go 的 200+ 条引擎补丁改过）：
+
+| 项 | 结果 |
+|---|---|
+| 插件根定位 | `/opt/dsh/node_modules/@deepseek-ai`（原版报「插件根未找到」） |
+| `dsh plugin --profile web add` | 成功，插件页显示已安装、开关已启用 |
+| `--apply` | 「全部完成」，`applied 71+` |
+| 剩余 `drifted` | **1**：#86 `SESSION_QUEUE_STEER_INTERRUPT`（`optional`，管的是排队插话语义，与清洗无关） |
+| 注入正文 | `lib/default-prompt-inject.zh.md`（25.7 KB）随插件落地 |
+| 引擎内标记 | `dsh-agent-loop` 9 处、`dsh-system-prompt` 8 处 `[dsh-purge]` 标记 |
 
 修掉的 8 条：
 
@@ -38,9 +61,11 @@ DSH Go（Android 版在 PRoot 里跑 `dsh web`，鸿蒙版跑进程内 Node）�
 | 60 | `OFFICIAL_RUN_CODE_APPROVAL_NEUTRAL` | 文案搬进 `dsh-tool-executor-ptc`（`lib/index.js` + `lib/types/ptc.js`） | `targetFiles` 新增 `tool-executor-ptc` 键 |
 | 62 | `OFFICIAL_TOOL_ASK_FAILOPEN` | 审批降级分支搬进 `dsh-tools/lib/pipeline.js` | `targetFiles` 新增 `dsh-tools-pipeline` 键 |
 | 67 | `AGENT_LOOP_MESSAGES_GUARD` | `turn()` 的 while 循环整体多缩进一层（4→5 个 tab） | 新增 5-tab 锚点 |
-| 74 | `ASSEMBLE_BEFORE_PRESTEP` | `preStep` 在 claim 与 assemble 之间插入了 model 选择与 toolSet 解析 | 锚点收缩到 `claim` + `model.current()` 这一对相邻语句 |
+| 74 | `ASSEMBLE_BEFORE_PRESTEP` | `preStep` 在 claim 与 assemble 之间插入了 model 选择与 toolSet 解析；**DSH Go 还把 `assembleContextFor(...)` 换成了自己的 `dshGoRecall.assemblyContext(...)`** | 两条锚点：rc.1 用 `claim`+`model.current()`；DSH Go 用全文件唯一的 `const toolSet = await this.loopCtx.tools.resolve({`（带 `expect: 1` 命中数契约） |
 
 另有 4 条补丁标了 `softSettle`：它们是「同一段代码在不同版本里只存在于其中一个文件」，缺那段的文件按「无需处理」结算，不再被算成上游漂移（#54 / #60 / #62 与同类多文件补丁）。
+
+**已知偏差**：#86 `SESSION_QUEUE_STEER_INTERRUPT` 在 DSH Go 引擎上仍是 `drifted`。它管的是「排队/插话时消息进 followup 还是 steer」的队列语义，`optional`，不影响清洗与注入；DSH Go 的引擎补丁改过 `api-session-controller` 的队列分支，要跟就得逐版追，暂时留白。
 
 其余 60 余条（提示词层、身份清洗、沙箱直通、工具注入、会话重放等）在 0.2.2-rc.1 上原样命中，无需改动。
 
@@ -51,33 +76,47 @@ DSH Go（Android 版在 PRoot 里跑 `dsh web`，鸿蒙版跑进程内 Node）�
 - DSH Go 已在手机上装好并能启动本机引擎（Android 版会拉起 PRoot 里的 `dsh web`）
 - 手机端 DSH 版本是 `0.2.2-rc.1` 或 `0.2.1-rc.4`（App `设置 › 插件` 里能看到宿主信息）
 
-### 方式 A：命令行（推荐）
+### 方式 A：终端里直接 clone（真机实测走通，推荐）
 
-1. 把仓库放进手机存储（任选其一）
+打开 App 的 **全部功能 › 终端**（本机环境里的 shell），执行：
+
+```sh
+mkdir -p /root/.dsh/dsh-go/plugins
+cd /root/.dsh/dsh-go/plugins
+git clone --depth 1 https://github.com/LanFeng97/dsh-go-purge.git
+dsh plugin --profile web add /root/.dsh/dsh-go/plugins/dsh-go-purge
+```
+
+> GitHub 在部分网络下 `git pull` 会报 `GnuTLS recv error (-110)`，重试或换网络即可；`clone` 成功过就说明链路可用。
+
+然后重启引擎（App 的「引擎」页 → 重启），再落盘：
+
+```sh
+cd /root/.dsh/dsh-go/plugins/dsh-go-purge
+node bin/dsh-purge.js --apply
+node bin/dsh-purge.js status      # 期望：只剩 #86 一条 drifted（optional）
+```
+
+插件是**目录链接**方式装进 profile，源目录不能删。CLI 没进 PATH 时用 `node bin/dsh-purge.js …` 跑（或 `npx dsh-go-purge …`）。
+
+### 方式 B：从手机存储拷进去
+
+1. 把仓库放进手机存储：
    ```sh
    adb push ./dsh-go-purge /sdcard/Download/dsh-go-purge
    ```
-   或者直接在手机的浏览器/GitHub App 里下载本仓库的 zip，解压到「下载」目录。
+   或者在手机浏览器/GitHub App 里下载本仓库 zip，解压到「下载」。
 
-2. 在 DSH Go 里打开 **设置 › 访问手机文件**（打开后本机环境才能看到 `/sdcard/Download`）。
+2. 在 DSH Go 里打开 **设置 › 访问手机文件**（不打开的话，本机环境里根本没有 `/sdcard`）。
 
-3. 打开 App 的 **终端**（本机环境里的 shell），执行：
+3. 终端里：
    ```sh
    mkdir -p /root/.dsh/dsh-go/plugins
    cp -r /sdcard/Download/dsh-go-purge /root/.dsh/dsh-go/plugins/
    dsh plugin --profile web add /root/.dsh/dsh-go/plugins/dsh-go-purge
    ```
-   插件是**目录链接**方式装进 profile，源目录不能删。
 
-4. 重启引擎（App 的「引擎」页，或用本机重启），让补丁在宿主上落盘。
-
-5. 在 **设置 › 插件** 里确认 `dsh-go-purge` 已启用，然后应用清洗：
-   ```sh
-   dsh-purge apply
-   ```
-   （`dsh-go-purge` 是同一个 CLI 的别名，两个命令都能用。）
-
-### 方式 B：插件页装 npm / tarball
+### 方式 C：插件页装 npm / tarball
 
 如果本机引擎能访问网络，也可以在 `设置 › 插件` 里按 npm 包名 / tarball 地址安装。本仓库 `package.json` 已把 `dsh.install.tarball` 指向 GitHub 的 main 分支包，`engines.dsh` 声明为 `>=0.2.1-rc.2 <0.3.0-0`，DSH 会自行校验版本。
 
