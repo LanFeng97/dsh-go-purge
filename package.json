@@ -33,7 +33,8 @@
     "README.md",
     "README.zh-CN.md",
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    "skills"
   ],
   "scripts": {
     "embed-prompt": "node scripts/embed-default-prompt.mjs",
