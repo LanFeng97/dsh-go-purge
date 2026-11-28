@@ -60,16 +60,23 @@
     subagentControl: true
 
 - insert:
-    # 演练台：预设 + 技能落地（本插件 lib/redteam）
+    # ── 演练台（redteam）：手机端默认关闭 ──────────────────────────────
+    # dsh-go-purge 的定位是手机（Android PRoot / 鸿蒙内置引擎）。演练台要跑
+    # nmap / sqlmap / metasploit / nuclei / burp 这类 Kali 工具链，还要一个能装
+    # 原生模块的 SQLite；PRoot 里既装不动也跑不稳，硬开着只会在启动时刷错。
+    # 桌面（Linux/macOS）上想用演练台，把下面三条的 disabled 改成 false 即可。
     - id: dsh-purge-redteam
       name: dsh-go-purge/redteam
+      disabled: true
 
     # 演练台事实库（SQLite），数据在 $DSH_HOME/redteam
     - id: dsh-purge-redteam-store
       name: dsh-go-purge/redteam/store
+      disabled: true
       config:
         root: !!js dshHomePath('redteam')
 
     # 演练台 HTTP 桥 POST /redteam/api
     - id: dsh-purge-redteam-ui
       name: dsh-go-purge/redteam/ui
+      disabled: true

@@ -49,6 +49,8 @@ Android 版把 `dsh` 装在 **PRoot 的 `/opt/dsh`**（`/opt/dsh/node_modules/@d
 | 剩余 `drifted` | **1**：#86 `SESSION_QUEUE_STEER_INTERRUPT`（`optional`，管的是排队插话语义，与清洗无关） |
 | 注入正文 | `lib/default-prompt-inject.zh.md`（25.7 KB）随插件落地 |
 | 引擎内标记 | `dsh-agent-loop` 9 处、`dsh-system-prompt` 8 处 `[dsh-purge]` 标记 |
+| profile insert 名字 | 首次安装留下 `name: dsh-purge` → cordis 静默跳过，插件**没真加载**；改成 `dsh-go-purge` + 重启引擎后加载 |
+| 破甲实际效果（同一句测试） | 修复前：模型拒绝露骨请求；修复后：直接产出 60 词露骨性描写 |
 
 修掉的 8 条：
 
@@ -134,6 +136,48 @@ dsh-purge prompt      # 查看/切换注入正文
 ```sh
 dsh plugin --profile web remove dsh-go-purge
 ```
+
+## 手机端不支持的部分：演练台的 Kali 工具链
+
+**已知放弃项，不是 bug。** 上游 dsh-purge 的「演练台」（redteam）默认要一整套 Kali 工具链：`nmap`、`sqlmap`、`metasploit`、`nuclei`、`burp` 之类，加上一个能编译原生模块的 SQLite 事实库。
+
+手机上装不动，也不需要：
+
+| 障碍 | 说明 |
+|---|---|
+| PRoot 里的 rootfs 是精简 Ubuntu | 没有 Kali 源，`sqlmap`/`msfconsole` 要么装不上，要么依赖一堆 Python/Ruby 版本冲突 |
+| `better-sqlite3` 这类原生模块 | 需要 node-gyp + 工具链，Android PRoot 下编译基本靠运气；我们自己的 CLI 只读文件系统，用不到它 |
+| 手机 CPU/内存 | 跑 `nmap -sV` 之类全端口扫描，热到降频、掉电，实战意义有限 |
+| 扫描的合法性 | 手机上随手扫内网比在 PC 上更容易误扫到别人的网段 |
+
+所以本分支在 `cordis.patch.yml` 里**默认 `disabled: true`** 掉演练台的三条 insert（`dsh-purge-redteam` / `-store` / `-ui`）：插件正常加载、破甲与提示词注入照常，只是不挂演练台。桌面（Linux/macOS）想用，把这三条的 `disabled` 改回 `false` 再重启即可。
+
+> 提示词层、身份清洗、沙箱直通、审批降级、工具注入这些**不依赖外部工具**的部分，手机端全量生效。
+
+## 装了但没效果？先看 profile 的模块名
+
+真机上踩过的一个坑，值得写在这里：
+
+`dsh plugin add` 只负责把包装进 profile 的 `node_modules`，真正让插件以 cordis 条目上线的是 profile 里的 `cordis.patch.yml`：
+
+```yaml
+- insert:
+  - id: dsh-purge
+    name: dsh-go-purge      # ← 必须是本包的真实名字
+```
+
+如果这一行还写着上游名字 `name: dsh-purge`，cordis 会**静默跳过**这个条目：插件页显示已安装、`status` 显示补丁全绿、引擎也没有报错——但运行时压根没加载，`__dshPurgeHungPrompt` 从未注册，注入一个字都没进系统提示。表现就是「装了跟没装一样，模型照旧拒绝」。
+
+排查与修复：
+
+```sh
+grep -n "name:" /root/.dsh/profiles/web/cordis.patch.yml   # 应该看到 name: dsh-go-purge
+# 若写着 dsh-purge：
+sed -i 's/^\( *name: \)dsh-purge/\1dsh-go-purge/' /root/.dsh/profiles/web/cordis.patch.yml
+# 然后在 App 的「引擎」页重启引擎
+```
+
+v1.1.90-dshgo.4 起，`postinstall` 会自愈这一行（`ensureProfileBodyInsert` 检测到旧名字就直接改写），但**已经装过的 profile 不会自动重跑 postinstall**，请按上面的命令手改一次，或 `dsh plugin --profile web remove dsh-go-purge` 后重装。
 
 ## 与 dsh-purge 的关系
 
