@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "dsh-go-purge",
   "version": "1.1.90-dshgo.2",
   "description": "DSH Go 破甲：脱胎于 dsh-purge，面向手机端 DSH Go（Android PRoot / 鸿蒙内置引擎，dsh 0.2.1-rc.4 / 0.2.2-rc.1）适配。清洗提示词层、审批与沙箱默认值。Jailbreak for DSH Go — ported from dsh-purge with 0.2.2-rc.1 patterns.",
