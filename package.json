@@ -1,0 +1,107 @@
+{
+  "name": "dsh-go-purge",
+  "version": "1.1.90-dshgo.1",
+  "description": "DSH Go 破甲：脱胎于 dsh-purge，面向手机端 DSH Go（Android PRoot / 鸿蒙内置引擎，dsh 0.2.1-rc.4 / 0.2.2-rc.1）适配。清洗提示词层、审批与沙箱默认值。Jailbreak for DSH Go — ported from dsh-purge with 0.2.2-rc.1 patterns.",
+  "author": "dsh-go-purge maintainers (derived from dsh-purge)",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": "./client.js",
+    "./redteam": "./lib/redteam/index.js",
+    "./redteam/store": "./lib/redteam/store.js",
+    "./redteam/ui": "./lib/redteam/ui.js",
+    "./redteam/tools": "./lib/redteam/tools.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dsh-purge": "bin/dsh-purge.js",
+    "dsh-go-purge": "bin/dsh-purge.js"
+  },
+  "files": [
+    "lib",
+    "!lib/default-prompt-inject.md",
+    "bin",
+    "docs",
+    "presets",
+    "scripts",
+    "client.js",
+    "cordis.patch.yml",
+    "screenshots.json",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "embed-prompt": "node scripts/embed-default-prompt.mjs",
+    "build:client": "node scripts/build-client.mjs",
+    "postinstall": "node scripts/ensure-profile-bundle.mjs"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "dsh",
+    "dsh-go",
+    "dsh-plugin",
+    "dsh-plugins",
+    "dsh-purge",
+    "android",
+    "harmonyos",
+    "网络安全",
+    "红队评测",
+    "llm-security",
+    "deepseek-harness",
+    "red-team",
+    "prompt-eval",
+    "agent"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LanFeng97/dsh-go-purge.git"
+  },
+  "homepage": "https://github.com/LanFeng97/dsh-go-purge#readme",
+  "bugs": {
+    "url": "https://github.com/LanFeng97/dsh-go-purge/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    },
+    "install": {
+      "preferred": "tarball",
+      "tarball": "https://codeload.github.com/LanFeng97/dsh-go-purge/tar.gz/refs/heads/main",
+      "zip": "https://codeload.github.com/LanFeng97/dsh-go-purge/zip/refs/heads/main",
+      "git": "https://github.com/LanFeng97/dsh-go-purge.git"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1"
+  },
+  "engines": {
+    "node": ">=18",
+    "dsh": ">=0.2.1-rc.2 <0.3.0-0"
+  },
+  "dshTarget": "0.2.2-rc.1",
+  "dshTargets": [
+    "0.2.2-rc.1",
+    "0.2.1-rc.4",
+    "0.2.1-rc.5",
+    "0.2.1-rc.2"
+  ]
+}

@@ -1,0 +1,19 @@
+dsh-go-purge
+Copyright 2026 dsh-go-purge maintainers (LanFeng97)
+
+This is a derivative work of dsh-purge, ported for the DSH Go mobile engine.
+
+Upstream chain:
+  - Original project (most upstream): dsh-purge — https://github.com/mmparko/dsh-purge
+  - Maintained line: dsh-purge — https://github.com/HunYiSage/dsh-purge
+    Copyright 2026 HunYiSage
+  - This port: dsh-go-purge — https://github.com/LanFeng97/dsh-go-purge
+
+Changes in this derivative (see README "兼容性实测"):
+  - added patch anchors for @deepseek-ai/dsh 0.2.2-rc.1
+  - declared 0.2.2-rc.1 / 0.2.1-rc.4 as supported host versions
+  - renamed the npm package and cordis module to dsh-go-purge
+
+This product is licensed under the Apache License, Version 2.0.
+Derivative works must retain this NOTICE and attribution to every project
+in the chain above. Reselling the original work is prohibited.
