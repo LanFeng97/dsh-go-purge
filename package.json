@@ -31,10 +31,10 @@
     "cordis.patch.yml",
     "screenshots.json",
     "README.md",
-    "README.zh-CN.md",
     "LICENSE",
     "NOTICE",
-    "skills"
+    "skills",
+    "INSTALL-FOR-AI.md"
   ],
   "scripts": {
     "embed-prompt": "node scripts/embed-default-prompt.mjs",

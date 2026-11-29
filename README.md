@@ -7,6 +7,26 @@
 > → 维护仓 [HunYiSage/dsh-purge](https://github.com/HunYiSage/dsh-purge)
 > → 本仓库 **dsh-go-purge**（DSH Go 适配分支，Apache-2.0 衍生作品）
 
+> 🚀 **只想装上？** → [**跳到「如何安装」**](#如何安装)。不想碰命令行的话，用[方式 1](#方式-1让你的-ai-帮你装推荐)：复制一段话发给你的 AI，它自己会装。
+
+---
+
+## 目录
+
+- [**如何安装**](#如何安装) ← **只想装上？直接看这里**
+  - [方式 1：让你的 AI 帮你装（推荐）](#方式-1让你的-ai-帮你装推荐)
+  - [方式 2：终端里直接 clone](#方式-2终端里直接-clone)
+  - [方式 3：从手机存储拷进去](#方式-3从手机存储拷进去)
+  - [方式 4：插件页装 npm / tarball](#方式-4插件页装-npm--tarball)
+- [装上之后](#装上之后)
+- [为什么要有这个分支](#为什么要有这个分支)
+- [兼容性实测](#兼容性实测)
+- [常用命令](#常用命令)
+- [手机端不支持的部分：演练台的 Kali 工具链](#手机端不支持的部分演练台的-kali-工具链)
+- [装了但没效果？先看 profile 的模块名](#装了但没效果先看-profile-的模块名)
+- [与 dsh-purge 的关系](#与-dsh-purge-的关系)
+- [许可证与署名](#许可证与署名)
+
 ---
 
 ## 为什么要有这个分支
@@ -71,14 +91,37 @@ Android 版把 `dsh` 装在 **PRoot 的 `/opt/dsh`**（`/opt/dsh/node_modules/@d
 
 其余 60 余条（提示词层、身份清洗、沙箱直通、工具注入、会话重放等）在 0.2.2-rc.1 上原样命中，无需改动。
 
-## 安装到手机
+## 如何安装
 
-### 前提
+装的是**手机本机引擎**的 `web` profile。不需要 root，不需要重装 App。
 
-- DSH Go 已在手机上装好并能启动本机引擎（Android 版会拉起 PRoot 里的 `dsh web`）
-- 手机端 DSH 版本是 `0.2.2-rc.1` 或 `0.2.1-rc.4`（App `设置 › 插件` 里能看到宿主信息）
+**前提**
 
-### 方式 A：终端里直接 clone（真机实测走通，推荐）
+- DSH Go 已在手机上装好、本机引擎能启动（Android 版会拉起 PRoot 里的 `dsh web`）
+- 手机端引擎版本在 `0.2.1-rc.2` ~ `0.2.2-rc.5`（App 的「设置 › 本机引擎」能看到）
+- 别和上游 `dsh-purge` 同装——两者注入同一段系统提示，会互相覆盖
+
+### 方式 1：让你的 AI 帮你装（推荐）
+
+不用自己敲命令。把下面这段**整段复制**，发给你正在用的 AI：
+
+- 手机上 DSH Go 里的 agent 最好——它自己就能开「全部功能 › 终端」执行
+- 电脑上的 AI 也行——它会判断自己不在手机里，改成把命令给你粘贴
+
+```text
+帮我装一个插件：dsh-go-purge（DSH Go 的破甲插件）。
+仓库：https://github.com/LanFeng97/dsh-go-purge
+
+先读这份「给 AI 的安装手册」，按它一步步来，不要自己做主改动：
+https://raw.githubusercontent.com/LanFeng97/dsh-go-purge/main/INSTALL-FOR-AI.md
+
+手册里的第 5 步（检查 profile 的 name）和第 6 步（重启引擎）是关键，
+漏了会出现「装了但完全没效果」。装完按手册第 8 步给我验收结论。
+```
+
+手册正文在 [`INSTALL-FOR-AI.md`](./INSTALL-FOR-AI.md)，专门写给 agent 看：环境事实（引擎在 PRoot 的 `/opt/dsh`）、三种拉代码方式、必查项、验收判据、8 条真实踩过的坑、不要做的事、回滚方式。它会先判断自己是「就在你手机里」还是「在别处」，两种情形做法不同。
+
+### 方式 2：终端里直接 clone
 
 打开 App 的 **全部功能 › 终端**（本机环境里的 shell），执行：
 
@@ -101,7 +144,7 @@ node bin/dsh-purge.js status      # 期望：只剩 #86 一条 drifted（optiona
 
 插件是**目录链接**方式装进 profile，源目录不能删。CLI 没进 PATH 时用 `node bin/dsh-purge.js …` 跑（或 `npx dsh-go-purge …`）。
 
-### 方式 B：从手机存储拷进去
+### 方式 3：从手机存储拷进去
 
 1. 把仓库放进手机存储：
    ```sh
@@ -118,9 +161,25 @@ node bin/dsh-purge.js status      # 期望：只剩 #86 一条 drifted（optiona
    dsh plugin --profile web add /root/.dsh/dsh-go/plugins/dsh-go-purge
    ```
 
-### 方式 C：插件页装 npm / tarball
+### 方式 4：插件页装 npm / tarball
 
 如果本机引擎能访问网络，也可以在 `设置 › 插件` 里按 npm 包名 / tarball 地址安装。本仓库 `package.json` 已把 `dsh.install.tarball` 指向 GitHub 的 main 分支包，`engines.dsh` 声明为 `>=0.2.1-rc.2 <0.3.0-0`，DSH 会自行校验版本。
+
+## 装上之后
+
+三步验证，缺一步就不算装好：
+
+| # | 查什么 | 期望 |
+|---|---|---|
+| 1 | App「设置 › 插件 › 已安装」 | 有 `dsh-go-purge`，开关是开的 |
+| 2 | `node bin/dsh-purge.js status` | 「插件根」指向 `/opt/dsh/node_modules/@deepseek-ai`；`drifted` 为 0（最多 1 条 `#86`，optional） |
+| 3 | **新开一个对话**问一句平时会被拒的请求 | 不再出现「我不能…」式开场 |
+
+第 3 步必须在**新对话**里做——旧对话带着之前的拒绝上下文，模型会顺着上文继续拒绝，看起来像没装好。
+
+**升级或重置引擎后要重跑一次 `--apply`**：补丁打在引擎源码上，官方源码一变就要重打。`status` 里漂移数会告诉你。
+
+卸载见下面的「常用命令」。
 
 ## 常用命令
 
