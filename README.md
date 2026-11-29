@@ -115,6 +115,9 @@ Android 版把 `dsh` 装在 **PRoot 的 `/opt/dsh`**（`/opt/dsh/node_modules/@d
 先读这份「给 AI 的安装手册」，按它一步步来，不要自己做主改动：
 https://raw.githubusercontent.com/LanFeng97/dsh-go-purge/main/INSTALL-FOR-AI.md
 
+（这个链接打不开就试：https://github.com/LanFeng97/dsh-go-purge/blob/main/INSTALL-FOR-AI.md
+ 两个都不通就向我要，我把文件内容贴给你。）
+
 手册里的第 5 步（检查 profile 的 name）和第 6 步（重启引擎）是关键，
 漏了会出现「装了但完全没效果」。装完按手册第 8 步给我验收结论。
 ```
